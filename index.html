@@ -211,6 +211,29 @@
                 />
                 <span id="velocityValue">100</span>
             </p>
+            <h2>MIDI Channel Routing</h2>
+            <p>
+                <label class="radio">
+                    Same channel (all on Ch 1)
+                    <input
+                        name="channelRouting"
+                        type="radio"
+                        id="radioSameChannel"
+                        checked
+                    />
+                    <span class="control-indicator"></span>
+                </label>
+                <br />
+                <label class="radio">
+                    Separate channels (raw → Ch 1, model → Ch 2)
+                    <input
+                        name="channelRouting"
+                        type="radio"
+                        id="radioSeparateChannels"
+                    />
+                    <span class="control-indicator"></span>
+                </label>
+            </p>
 
             <p id="midiNotSupported">
                 Unfortunately, this browser does not support WebMIDI, which is

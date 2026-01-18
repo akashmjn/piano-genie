@@ -81,6 +81,24 @@ function initEverything() {
             console.log("🎹 velocity = ", velocity);
         });
 
+    // MIDI channel separation radio buttons.
+    document
+        .getElementById("radioSameChannel")
+        .addEventListener("change", (event) => {
+            if (event.target.checked) {
+                player.setSeparateChannels(false);
+                console.log("🎹 Channel separation: OFF");
+            }
+        });
+    document
+        .getElementById("radioSeparateChannels")
+        .addEventListener("change", (event) => {
+            if (event.target.checked) {
+                player.setSeparateChannels(true);
+                console.log("🎹 Channel separation: ON");
+            }
+        });
+
     window.addEventListener("resize", onWindowResize);
     window.addEventListener("orientationchange", onWindowResize);
     window.addEventListener(

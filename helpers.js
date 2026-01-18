@@ -18,6 +18,10 @@ const CONSTANTS = {
     MIDI_OUT_VELOCITY: 100,
 };
 
+// MIDI channel constants for channel separation feature
+const MIDI_CHANNEL_RAW = 0;      // Channel 1 (0-indexed) - raw user input
+const MIDI_CHANNEL_MODEL = 1;   // Channel 2 (0-indexed) - model-processed output
+
 // CMaj scale starting at middle C.
 const MIDI_IN_MAPPING = {
     60: 0,
@@ -43,6 +47,7 @@ class Player {
         this.selectOutElement = document.getElementById("selectOut");
         this.selectInElement = document.getElementById("selectIn");
         this.midiOutVelocity = CONSTANTS.MIDI_OUT_VELOCITY;
+        this.separateChannels = false;  // Toggle for channel separation
         this.loadAllSamples();
     }
 
@@ -121,19 +126,23 @@ class Player {
         this.midiOutVelocity = velocity;
     }
 
+    setSeparateChannels(enabled) {
+        this.separateChannels = enabled;
+    }
+
     sendMidiNoteOn(pitch, button) {
         // -1 is sent when releasing the sustain pedal.
         if (button === -1) button = 0;
-        //const msg = [0x90 + button, pitch, 0x7f];    // note on, full velocity.
-        const msg = [0x90, pitch, this.midiOutVelocity]; // note on, full velocity.
+        const channel = this.separateChannels ? MIDI_CHANNEL_MODEL : 0;
+        const msg = [0x90 | channel, pitch, this.midiOutVelocity];
         this.midiOut[this.selectOutElement.selectedIndex].send(msg);
     }
 
     sendMidiNoteOff(pitch, button) {
         // -1 is sent when releasing the sustain pedal.
         if (button === -1) button = 0;
-        //const msg = [0x80 + button, pitch, 0x7f];    // note on, middle C, full velocity.
-        const msg = [0x80, pitch, 0x7f]; // note on, middle C, full velocity.
+        const channel = this.separateChannels ? MIDI_CHANNEL_MODEL : 0;
+        const msg = [0x80 | channel, pitch, 0x7f];
         this.midiOut[this.selectOutElement.selectedIndex].send(msg);
     }
 
@@ -141,17 +150,29 @@ class Player {
         if (!this.usingMidiIn) {
             return;
         }
-        const command = msg.data[0];
+
+        const command = msg.data[0] & 0xF0;  // Strip channel from status byte
         const pitch = msg.data[1];
-        if (!pitch in MIDI_IN_MAPPING) {
+        const velocity = msg.data.length > 2 ? msg.data[2] : 0;
+
+        // Pass through raw input on channel 1 when channel separation is enabled
+        if (this.separateChannels && this.usingMidiOut) {
+            const rawStatus = command | MIDI_CHANNEL_RAW;
+            this.midiOut[this.selectOutElement.selectedIndex].send([rawStatus, pitch, velocity]);
+        }
+
+        if (!(pitch in MIDI_IN_MAPPING)) {
             return;
         }
         const button = MIDI_IN_MAPPING[pitch];
-        const velocity = msg.data.length > 2 ? msg.data[2] : 0; // a velocity value might not be included with a noteOff command
 
         switch (command) {
             case 0x90: // note on
-                window.buttonDown(button, false);
+                if (velocity > 0) {
+                    window.buttonDown(button, false);
+                } else {
+                    window.buttonUp(button);  // Note on with velocity 0 = note off
+                }
                 break;
             case 0x80: // note off
                 window.buttonUp(button);
